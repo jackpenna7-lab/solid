@@ -1,5 +1,30 @@
 # @solidjs/signals
 
+## 2.0.6
+
+### Patch Changes
+
+- a51a4fb: Hold an action's `refresh()` answer until that action settles even when another action's optimistic guess on the same `createOptimistic` value came first. Merging the refreshing hold with the guess's hold keeps the guess on screen and delivers the staged answer consistently regardless of whether the guess or the refresh started first.
+- 59c0ad9: Defer lane-dirty zombies whose mainline owner is closing unheld and skip lane-owned zombies in `deferredZombies`, fixing stale-read halts in `<Show>` / `<Match>` when closing overlaps an async hold (#5160).
+- 779de99: Keep `refresh()` on a memo that answers synchronously inside a hold (such as an `action`) classified as a quiet re-ask so `isPending()` stays `false` while the fresh value is staged (#5315).
+- 19c38aa: A `refresh()` stays quiet (`isPending` is `false`) after an optimistic write elsewhere in the app. Before, the first guess anywhere stopped every later re-ask from counting as quiet, in any root, so refreshes reported pending and later guesses warned `OPTIMISTIC_WRITE_WHILE_LOADING`.
+- 29691e3: Client-source hydration gates (`ssrSource: "client"` memos, stores and effects) no longer shift the identities of later plain signals under deferred hydration, and `createTrackedEffect` now types its `transparent` option.
+- 2fc31b0: Allow an `onSettled` write after hydration to land while a newly mounted `Loading` boundary catches a client-only read, keeping the server-rendered content visible.
+- 3428ef4: A `<Show>` over a `latest()`-derived loading flag no longer stays empty when its branch re-runs while a render effect in the earlier branch still waits on a `<For>` list (#5211). That render effect was on the frame the branch's re-run replaced, and the verdict lane waited on it while it waited for the lane's reveal.
+- 7f5670b: `latest()` over a keyed `createOptimisticStore` list now keeps the rows the list shows (which rows, their order, the length) until the action commits, even after a `refresh()` from outside the action lands the server's rows beneath the guess. Before, `latest(() => items.length)` counted a row that a pending removal hides. Row fields not guessed still read the refetched value. Other optimistic values guessed alongside the list (optimistic signals, store properties, `key: null` stores) also keep their guess through `latest()` until the commit. A newer guess that waits on its own async is still `latest()`'s value before the screen shows it.
+- 7f5670b: A tracked `latest()` read (a JSX binding, a memo or an effect) of an optimistic value now re-runs when the action ends, if a `refresh()` from outside the action landed a different server value beneath the guess while the action was running. Before, the binding kept showing the guess after the action ended without a refresh of its own, while the screen and an untracked `latest()` call already showed the server value. Applies to `createOptimistic` and to the fields of a `createOptimisticStore` row (keyed or `key: null`). `isPending` is unchanged.
+- 168f7e2: Report a non-function value returned from an unowned `onSettled` callback (such as the Promise from `scrollTo()`) as an invalid cleanup value instead of `SETTLED_CLEANUP_UNOWNED`.
+- 779de99: Do not re-run a pending or errored optimistic guess's truth pass during non-dirty dependency checks, preventing unrelated flushes from entangling with the guess's hold
+- a51a4fb: Preserve guessed row proxy identity when truth lands from a chained local source store with the same key (#5136).
+- a51a4fb: Keep optimistic store derivations standing in across subsequent reads in a pass and re-runs while linked as a stale reader of a foreign action's `refresh()`, and keep untracked `peek()` consistent with `frameRead()` during a standing pass.
+- c973d8a: A projection or derived store that re-derives as an action's optimistic lane work now re-runs a reader in a branch the action is closing, as a memo's lane pass does. Before, that reader kept the old value while a reader outside the branch showed the guess in the same frame (#5117).
+- efa85a1: Fix the `reconcile` callback's declared return type to `void`, matching its runtime behavior of mutating the given state in place and returning nothing. The server `reconcile` now returns nothing too, so a nested `reconcile(value)(draft.field)` behaves the same on the server and the client (#5379).
+- 2ce9c60: Exclude writes performed inside `reconcile()` from the `IMMUTABLE_UPDATE_IN_STORE` spread-copy census so merging external data with `reconcile(data, key)` does not false-positive on nested unkeyed objects.
+- 089b2ee: Skip the memo equality comparator when publishing the first value after an initial computation error.
+- 8f82fa2: List the index keys a store adds to a record (setter, derive or optimistic writes) in `Reflect.ownKeys` order: ascending and before the named keys.
+- e170ebe: Speed up key enumeration in `omit` views over stores by reading the store's key list directly.
+- 88fc9eb: fix(signals): a strict read that wakes a settled unowned async memo returns its committed value in dev instead of throwing `PENDING_ASYNC_UNTRACKED_READ` (#5307)
+
 ## 2.0.5
 
 ### Patch Changes
